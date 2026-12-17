@@ -882,8 +882,6 @@ class Worksheet(xmlwriter.XMLwriter):
         self,
         row: int,
         col: int,
-        number: Union[float, Fraction],
-        cell_format: Optional[Format] = None,
         number: float | Fraction,
         cell_format: Format | None = None,
     ) -> Literal[0, -1]:
@@ -908,8 +906,6 @@ class Worksheet(xmlwriter.XMLwriter):
         self,
         row: int,
         col: int,
-        number: Union[float, Fraction],
-        cell_format: Optional[Format] = None,
         number: float | Fraction,
         cell_format: Format | None = None,
     ) -> Literal[0, -1]:
