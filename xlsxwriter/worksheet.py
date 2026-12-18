@@ -2252,11 +2252,11 @@ class Worksheet(xmlwriter.XMLwriter):
                     # minus sign but only by a few pixels and
                     # over-estimation is okay.
                     if cell.format is None:
-                            length = 7 * len(str(cell.number))
-                        else:
-                            cell_format = cell.format.num_format
-                            value_string = xlfmt.format_value(cell.number, cell_format)
-                            length = 7 * len(value_string)
+                        length = 7 * len(str(cell.number))
+                    else:
+                        cell_format = cell.format.num_format
+                        value_string = xlfmt.format_value(cell.number, cell_format)
+                        length = 7 * len(value_string)
 
                 elif cell_type == "Datetime":
                     # Handle dates.
