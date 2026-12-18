@@ -2251,7 +2251,12 @@ class Worksheet(xmlwriter.XMLwriter):
                     # slightly greater width for the decimal place and
                     # minus sign but only by a few pixels and
                     # over-estimation is okay.
-                    length = 7 * len(str(cell.number))
+                    if cell.format is None:
+                            length = 7 * len(str(cell.number))
+                        else:
+                            cell_format = cell.format.num_format
+                            value_string = xlfmt.format_value(cell.number, cell_format)
+                            length = 7 * len(value_string)
 
                 elif cell_type == "Datetime":
                     # Handle dates.
@@ -2284,43 +2289,6 @@ class Worksheet(xmlwriter.XMLwriter):
 
                     elif isinstance(cell.value, bool):
                         if cell.value:
-                        if "\n" not in string:
-                            # Single line string.
-                            length = xl_pixel_width(string)
-                        else:
-                            # Handle multi-line strings.
-                            for string in string.split("\n"):
-                                seg_length = xl_pixel_width(string)
-                                length = max(length, seg_length)
-
-                    elif cell_type == "Number":
-                        # Handle numbers.
-                        #
-                        # We use a workaround/optimization for numbers since
-                        # digits all have a pixel width of 7. This gives a
-                        # slightly greater width for the decimal place and
-                        # minus sign but only by a few pixels and
-                        # over-estimation is okay.
-                        if cell.format is None:
-                            length = 7 * len(str(cell.number))
-                        else:
-                            cell_format = cell.format.num_format
-                            value_string = xlfmt.format_value(cell.number, cell_format)
-                            length = 7 * len(value_string)
-
-                    elif cell_type == "Datetime":
-                        # Handle dates.
-                        #
-                        # The following uses the default width for mm/dd/yyyy
-                        # dates. It isn't feasible to parse the number format
-                        # to get the actual string width for all format types.
-                        length = self.default_date_width
-
-                    elif cell_type == "Boolean":
-                        # Handle boolean values.
-                        #
-                        # Use the Excel standard widths for TRUE and FALSE.
-                        if cell.boolean:
                             length = 31
                         else:
                             length = 36
