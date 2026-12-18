@@ -10,6 +10,8 @@
 # pylint: disable=too-many-return-statements
 
 # Standard packages.
+from __future__ import annotations
+
 import datetime
 import math
 import os
@@ -27,8 +29,8 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Literal,
-    Optional,
-    Tuple,
+    Required,
+    TypedDict,
     TypeVar,
 )
 from warnings import warn
@@ -310,8 +312,8 @@ def _has_dynamic_function(formula: str) -> bool:
 #
 ###############################################################################
 def convert_cell_args(
-    method: "Callable[Concatenate[Any, int, int, P], ReturnTypeT_co]",
-) -> "CellMethod[P, ReturnTypeT_co]":
+    method: Callable[Concatenate[Any, int, int, P], ReturnTypeT_co],
+) -> CellMethod[P, ReturnTypeT_co]:
     """
     Decorator function to convert A1 notation in cell method calls
     to the default row/col notation.
@@ -336,8 +338,8 @@ def convert_cell_args(
 
 
 def convert_range_args(
-    method: "Callable[Concatenate[Any, int, int, int, int, P], ReturnTypeT_co]",
-) -> "RangeMethod[P, ReturnTypeT_co]":
+    method: Callable[Concatenate[Any, int, int, int, int, P], ReturnTypeT_co],
+) -> RangeMethod[P, ReturnTypeT_co]:
     """
     Decorator function to convert A1 notation in range method calls
     to the default row/col notation.
@@ -370,8 +372,8 @@ def convert_range_args(
 
 
 def convert_column_args(
-    method: "Callable[Concatenate[Any, int, int, P], ReturnTypeT_co]",
-) -> "ColumnMethod[P, ReturnTypeT_co]":
+    method: Callable[Concatenate[Any, int, int, P], ReturnTypeT_co],
+) -> ColumnMethod[P, ReturnTypeT_co]:
     """
     Decorator function to convert A1 notation in columns method calls
     to the default row/col notation.
@@ -427,7 +429,7 @@ class ColumnInfo:
     """Type to hold user modified properties for a column."""
 
     width: int | None = None
-    column_format: Optional["Format"] = None
+    column_format: Format | None = None
     hidden: bool = False
     level: int = 0
     collapsed: bool = False
@@ -439,10 +441,68 @@ class RowInfo:
     """Type to hold user modified properties for a row."""
 
     height: int | None = None
-    row_format: Optional["Format"] = None
+    row_format: Format | None = None
     hidden: bool = False
     level: int = 0
     collapsed: bool = False
+
+
+class OptionsDict(TypedDict, total=False):
+    """Type to hold options for a worksheet method."""
+
+    type: Required[str]
+    format: int | Format | None
+    criteria: str
+    value: (
+        str
+        | datetime.date
+        | datetime.datetime
+        | datetime.time
+        | int
+        | float
+        | bool
+        | None
+    )
+    formula: str
+    minimum: str
+    maximum: str
+    stop_if_true: str
+    min_type: str
+    mid_type: str | None
+    max_type: str
+    min_value: int | str | None
+    mid_value: int | str
+    max_value: int | str | None
+    min_color: Color | str
+    mid_color: Color | str | None
+    max_color: Color | str
+    min_length: int
+    max_length: int
+    multi_range: str
+    bar_color: Color | str
+    bar_negative_color: Color | str
+    bar_negative_color_same: bool
+    bar_solid: bool
+    bar_border_color: Color | str
+    bar_negative_border_color: Color | str
+    bar_negative_border_color_same: bool
+    bar_no_border: bool
+    bar_direction: str
+    bar_axis_position: str
+    bar_axis_color: Color | str
+    bar_only: bool
+    data_bar_2010: str
+    icon_style: str
+    reverse_icons: str
+    icons_only: str
+    icons: list[dict[str, Any]]
+    total_icons: int
+    direction: str
+    is_x14_icon_set: bool
+    x14_min_type: str
+    x14_max_type: str
+    is_data_bar_2010: bool
+    priority: int
 
 
 ###############################################################################
@@ -621,7 +681,7 @@ class Worksheet(xmlwriter.XMLwriter):
         self.charts = []
         self.images = []
         self.tables = []
-        self.pivot_tables: List[PivotTable] = []
+        self.pivot_tables: list[PivotTable] = []
         self.sparklines = []
         self.shapes = []
         self.shape_hash = {}
@@ -1018,8 +1078,8 @@ class Worksheet(xmlwriter.XMLwriter):
         col: int,
         formula: str,
         cell_format: Format | None = None,
-        value=0,
-    ) -> Literal[0, -1, -2]:
+        value: Any = 0,
+    ) -> Literal[0, -1]:
         if self._check_dimensions(row, col):
             return -1
 
@@ -1285,7 +1345,9 @@ class Worksheet(xmlwriter.XMLwriter):
         return self._write_datetime(row, col, date, cell_format)
 
     # Undecorated version of write_datetime().
-    def _write_datetime(self, row: int, col: int, date, cell_format=None) -> int:
+    def _write_datetime(
+        self, row: int, col: int, date, cell_format=None
+    ) -> Literal[0, -1]:
         # Check that row and col are valid and store max and min values.
         if self._check_dimensions(row, col):
             return -1
@@ -1386,7 +1448,7 @@ class Worksheet(xmlwriter.XMLwriter):
     # Undecorated version of write_url().
     def _write_url(
         self, row: int, col: int, url, cell_format=None, string=None, tip=None
-    ) -> int:
+    ) -> Literal[0, -1, -2, -3, -4]:
         # Check that row and col are valid and store max and min values
         if self._check_dimensions(row, col):
             return -1
@@ -1470,7 +1532,9 @@ class Worksheet(xmlwriter.XMLwriter):
         return self._write_rich_string(row, col, *args)
 
     # Undecorated version of write_rich_string().
-    def _write_rich_string(self, row: int, col: int, *args) -> int:
+    def _write_rich_string(
+        self, row: int, col: int, *args
+    ) -> Literal[0, -1, -2, -3, -4, -5]:
         tokens = list(args)
         cell_format = None
         string_index = 0
@@ -2169,7 +2233,7 @@ class Worksheet(xmlwriter.XMLwriter):
 
         return 0
 
-    def autofit(self, max_width: Optional[int] = None) -> None:
+    def autofit(self, max_width: int | None = None) -> None:
         """
         Simulate autofit based on the data, and datatypes in each column.
 
@@ -2552,7 +2616,7 @@ class Worksheet(xmlwriter.XMLwriter):
     @convert_range_args
     def autofilter(
         self, first_row: int, first_col: int, last_row: int, last_col: int
-    ) -> None:
+    ) -> Literal[0, -1]:
         """
         Set the autofilter area in the worksheet.
 
@@ -2586,8 +2650,8 @@ class Worksheet(xmlwriter.XMLwriter):
         # before any data is stored so that a rejected autofilter doesn't change
         # the worksheet.
         for col in range(first_col, last_col + 1):
-            if self.filter_cells.get((first_row, col)):
-                filter_type, filter_range = self.filter_cells.get((first_row, col))
+            if (first_row, col) in self.filter_cells:
+                filter_type, filter_range = self.filter_cells[(first_row, col)]
                 if filter_type == "table":
                     raise OverlappingRange(
                         f"Worksheet autofilter range '{ref}' overlaps previous "
@@ -2604,7 +2668,7 @@ class Worksheet(xmlwriter.XMLwriter):
 
         return 0
 
-    def filter_column(self, col: int, criteria: str) -> None:
+    def filter_column(self, col: int | str, criteria: str) -> None:
         """
         Set the column filter criteria.
 
@@ -2621,9 +2685,7 @@ class Worksheet(xmlwriter.XMLwriter):
             return
 
         # Check for a column reference in A1 notation and substitute.
-        try:
-            int(col)
-        except ValueError:
+        if isinstance(col, str):
             # Convert col ref to a cell ref and then to a col number.
             col_letter = col
             _, col = xl_cell_to_rowcol(col + "1")
@@ -2664,7 +2726,7 @@ class Worksheet(xmlwriter.XMLwriter):
 
         self.filter_on = 1
 
-    def filter_column_list(self, col: int, filters: list[str]) -> None:
+    def filter_column_list(self, col: int | str, filters: list[str]) -> None:
         """
         Set the column filter criteria in Excel 2007 list style.
 
@@ -2681,9 +2743,7 @@ class Worksheet(xmlwriter.XMLwriter):
             return
 
         # Check for a column reference in A1 notation and substitute.
-        try:
-            int(col)
-        except ValueError:
+        if isinstance(col, str):
             # Convert col ref to a cell ref and then to a col number.
             col_letter = col
             _, col = xl_cell_to_rowcol(col + "1")
@@ -2979,7 +3039,7 @@ class Worksheet(xmlwriter.XMLwriter):
         first_col: int,
         last_row: int,
         last_col: int,
-        options: dict[str, Any] | None = None,
+        options: OptionsDict | None = None,
     ) -> Literal[0, -1, -2]:
         """
         Add a conditional format to a worksheet.
@@ -3003,7 +3063,8 @@ class Worksheet(xmlwriter.XMLwriter):
             return -1
 
         if options is None:
-            options = {}
+            warn("Parameter 'type' is required in conditional_format()")
+            return -2
         else:
             # Copy the user defined options so they aren't modified.
             options = options.copy()
@@ -3194,20 +3255,21 @@ class Worksheet(xmlwriter.XMLwriter):
         # Set the icon set properties.
         if options["type"] == "iconSet":
             # An icon_set must have an icon style.
-            if not options.get("icon_style"):
+            if not "icon_style" in options:
                 warn(
                     "The 'icon_style' parameter must be specified when "
                     "'type' == 'icon_set' in conditional_format()."
                 )
-                return -3
+                return -2
 
             # Check for valid icon styles.
-            if options["icon_style"] not in valid_icons:
-                warn(
-                    f"Unknown icon_style '{options['icon_style']}' "
-                    f"in conditional_format()."
-                )
-                return -2
+            else:
+                if options["icon_style"] not in valid_icons:
+                    warn(
+                        f"Unknown icon_style '{options['icon_style']}' "
+                        f"in conditional_format()."
+                    )
+                    return -2
 
             options["icon_style"] = valid_icons[options["icon_style"]]
 
@@ -3244,7 +3306,7 @@ class Worksheet(xmlwriter.XMLwriter):
             cell_range = cell_range.replace("$", "")
 
         # Get the dxf format index.
-        if options.get("format"):
+        if "format" in options and isinstance(options["format"], Format):
             options["format"] = options["format"]._get_dxf_index()
 
         # Set the priority based on the order of adding.
@@ -3255,23 +3317,34 @@ class Worksheet(xmlwriter.XMLwriter):
         # pylint: disable=too-many-boolean-expressions
         if (
             self.use_data_bars_2010
-            or options.get("data_bar_2010")
-            or options.get("bar_solid")
-            or options.get("bar_border_color")
-            or options.get("bar_negative_color")
-            or options.get("bar_negative_color_same")
-            or options.get("bar_negative_border_color")
-            or options.get("bar_negative_border_color_same")
-            or options.get("bar_no_border")
-            or options.get("bar_axis_position")
-            or options.get("bar_axis_color")
-            or options.get("bar_direction")
+            or "data_bar_2010" in options
+            or "bar_solid" in options
+            or "bar_border_color" in options
+            or "bar_negative_color" in options
+            or "bar_negative_color_same" in options
+            or "bar_negative_border_color" in options
+            or "bar_negative_border_color_same" in options
+            or "bar_no_border" in options
+            or "bar_axis_position" in options
+            or "bar_axis_color" in options
+            or "bar_direction" in options
         ):
             options["is_data_bar_2010"] = True
 
         # Special handling of text criteria.
         if options["type"] == "text":
-            value = options["value"]
+            if "value" not in options:
+                warn(
+                    "Parameter 'value' is required in conditional_format() when type is 'text'"  # noqa: E501
+                )
+                return -2
+            if "criteria" not in options:
+                warn(
+                    "Parameter 'criteria' is required in conditional_format() when type is 'text'"  # noqa: E501
+                )
+                return -2
+
+            value = str(options["value"])
             criteria = options["criteria"]
 
             # Excel string lengths are in UTF-16 units.
@@ -3297,6 +3370,11 @@ class Worksheet(xmlwriter.XMLwriter):
 
         # Special handling of time time_period criteria.
         if options["type"] == "timePeriod":
+            if "criteria" not in options:
+                warn(
+                    "Parameter 'criteria' is required in conditional_format() when type is 'text'"  # noqa: E501
+                )
+                return -2
             if options["criteria"] == "yesterday":
                 options["formula"] = f"FLOOR({start_cell},1)=TODAY()-1"
 
@@ -3389,11 +3467,13 @@ class Worksheet(xmlwriter.XMLwriter):
             options.setdefault("max_type", "max")
             options.setdefault("min_value", 0)
             options.setdefault("max_value", 0)
-            options.setdefault("min_color", Color("#FF7128"))
-            options.setdefault("max_color", Color("#FFEF9C"))
 
-            options["min_color"] = Color._from_value(options["min_color"])
-            options["max_color"] = Color._from_value(options["max_color"])
+            options["min_color"] = Color._from_value(
+                options.get("min_color", Color("#FF7128"))
+            )
+            options["max_color"] = Color._from_value(
+                options.get("max_color", Color("#FFEF9C"))
+            )
 
         # Special handling for 3 color scale.
         if options["type"] == "3_color_scale":
@@ -3407,13 +3487,18 @@ class Worksheet(xmlwriter.XMLwriter):
             options.setdefault("max_type", "max")
             options.setdefault("min_value", 0)
             options.setdefault("max_value", 0)
-            options.setdefault("min_color", Color("#F8696B"))
-            options.setdefault("mid_color", Color("#FFEB84"))
-            options.setdefault("max_color", Color("#63BE7B"))
 
-            options["min_color"] = Color._from_value(options["min_color"])
-            options["mid_color"] = Color._from_value(options["mid_color"])
-            options["max_color"] = Color._from_value(options["max_color"])
+            options["min_color"] = Color._from_value(
+                options.get("min_color", Color("#F8696B"))
+            )
+            mid_color = options.get("mid_color")
+            if mid_color is not None:
+                options["mid_color"] = Color._from_value(mid_color)
+            else:
+                options["mid_color"] = Color._from_value(Color("#FFEB84"))
+            options["max_color"] = Color._from_value(
+                options.get("max_color", Color("#63BE7B"))
+            )
 
             # Set a default mid value.
             if "mid_value" not in options:
@@ -3424,13 +3509,13 @@ class Worksheet(xmlwriter.XMLwriter):
             # Color scales don't use any additional formatting.
             options["format"] = None
 
-            if not options.get("min_type"):
+            if "min_type" not in options:
                 options["min_type"] = "min"
                 options["x14_min_type"] = "autoMin"
             else:
                 options["x14_min_type"] = options["min_type"]
 
-            if not options.get("max_type"):
+            if "max_type" not in options:
                 options["max_type"] = "max"
                 options["x14_max_type"] = "autoMax"
             else:
@@ -3438,52 +3523,56 @@ class Worksheet(xmlwriter.XMLwriter):
 
             options.setdefault("min_value", 0)
             options.setdefault("max_value", 0)
-            options.setdefault("bar_color", Color("#638EC6"))
-            options.setdefault("bar_border_color", options["bar_color"])
             options.setdefault("bar_only", False)
             options.setdefault("bar_no_border", False)
             options.setdefault("bar_solid", False)
             options.setdefault("bar_direction", "")
-            options.setdefault("bar_negative_color", Color("#FF0000"))
-            options.setdefault("bar_negative_border_color", Color("#FF0000"))
             options.setdefault("bar_negative_color_same", False)
             options.setdefault("bar_negative_border_color_same", False)
             options.setdefault("bar_axis_position", "")
-            options.setdefault("bar_axis_color", Color("#000000"))
 
-            options["bar_color"] = Color._from_value(options["bar_color"])
-            options["bar_border_color"] = Color._from_value(options["bar_border_color"])
-            options["bar_axis_color"] = Color._from_value(options["bar_axis_color"])
+            options["bar_color"] = Color._from_value(
+                options.get("bar_color", Color("#638EC6"))
+            )
+            options["bar_border_color"] = Color._from_value(
+                options.get("bar_border_color", Color("#638EC6"))
+            )
+            options["bar_axis_color"] = Color._from_value(
+                options.get("bar_axis_color", Color("#000000"))
+            )
             options["bar_negative_color"] = Color._from_value(
-                options["bar_negative_color"]
+                options.get("bar_negative_color", Color("#FF0000"))
             )
             options["bar_negative_border_color"] = Color._from_value(
-                options["bar_negative_border_color"]
+                options.get("bar_negative_border_color", Color("#FF0000"))
             )
 
         # Adjust for 2010 style data_bar parameters.
         if options.get("is_data_bar_2010"):
             self.excel_version = 2010
 
-            if options["min_type"] == "min" and options["min_value"] == 0:
+            if (
+                "min_type" in options
+                and "min_value" in options
+                and options["min_type"] == "min"
+                and options["min_value"] == 0
+            ):
                 options["min_value"] = None
 
-            if options["max_type"] == "max" and options["max_value"] == 0:
+            if (
+                "max_type" in options
+                and "max_value" in options
+                and options["max_type"] == "max"
+                and options["max_value"] == 0
+            ):
                 options["max_value"] = None
 
         # Strip the leading = from formulas.
-        try:
-            options["min_value"] = options["min_value"].lstrip("=")
-        except (KeyError, AttributeError):
-            pass
-        try:
-            options["mid_value"] = options["mid_value"].lstrip("=")
-        except (KeyError, AttributeError):
-            pass
-        try:
-            options["max_value"] = options["max_value"].lstrip("=")
-        except (KeyError, AttributeError):
-            pass
+        for key in ("min_value", "mid_value", "max_value"):
+            if key in options:
+                option = options[key]  # pyright: ignore[reportTypedDictNotRequiredAccess]
+                if isinstance(option, str):
+                    options[key] = option.lstrip("=")
 
         # Store the conditional format until we close the worksheet.
         if cell_range in self.cond_formats:
@@ -3708,8 +3797,8 @@ class Worksheet(xmlwriter.XMLwriter):
         # Check that the table autofilter doesn't overlap a worksheet filter.
         if options["autofilter"]:
             for col in range(first_col, last_col + 1):
-                if self.filter_cells.get((first_row, col)):
-                    filter_type, filter_range = self.filter_cells.get((first_row, col))
+                if (first_row, col) in self.filter_cells:
+                    filter_type, filter_range = self.filter_cells[(first_row, col)]
                     if filter_type == "worksheet":
                         raise OverlappingRange(
                             f"Table autofilter range '{cell_range}' overlaps previous "
@@ -3873,7 +3962,7 @@ class Worksheet(xmlwriter.XMLwriter):
 
     @convert_cell_args
     def add_pivot_table(
-        self, row: int, col: int, options: Optional[Dict[str, Any]] = None
+        self, row: int, col: int, options: dict[str, Any] | None = None
     ) -> None:
         """
         Add an Excel pivot table to a worksheet.
@@ -6146,7 +6235,7 @@ class Worksheet(xmlwriter.XMLwriter):
     def _prepare_pivot_tables(
         self,
         pivot_table_id: int,
-        cache_sources: List[Tuple[PivotTableSource, Tuple[str, ...]]],
+        cache_sources: list[tuple[PivotTableSource, tuple[str, ...]]],
     ) -> int:
         # Set the default name and pivot cache id for each pivot table and
         # also set the rel linkages between the worksheet and pivot table
@@ -6173,7 +6262,7 @@ class Worksheet(xmlwriter.XMLwriter):
 
     def _get_pivot_table_headers(
         self, row: int, first_col: int, last_col: int
-    ) -> List[str]:
+    ) -> list[str]:
         # Get the header names of a pivot table data source from the
         # worksheet data. Only string headers are supported.
         headers = []
@@ -7953,7 +8042,6 @@ class Worksheet(xmlwriter.XMLwriter):
             self._xml_empty_tag("cfRule", attributes)
 
         elif params["type"] in ("duplicateValues", "uniqueValues"):
-        elif params["type"] == "duplicateValues" or params["type"] == "uniqueValues":
             self._xml_empty_tag("cfRule", attributes)
 
         elif (

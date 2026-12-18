@@ -6,12 +6,17 @@
 #
 # Copyright (c) 2013-2026, John McNamara, jmcnamara@cpan.org
 #
+from __future__ import annotations
+
 import datetime
 import re
-from typing import Dict, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, Union
 from warnings import warn
 
 from xlsxwriter.color import Color
+
+if TYPE_CHECKING:
+    from typing_extensions import TypeIs
 
 COL_NAMES: Dict[int, str] = {}
 
@@ -405,7 +410,6 @@ def quote_sheetname(sheetname: str) -> str:
 
     # Don't quote sheetname if it is already quoted by the user.
     if not sheetname.startswith("'"):
-
         match_rule3 = RE_QUOTE_RULE3.match(uppercase_sheetname)
         match_rule4_row = RE_QUOTE_RULE4_ROW.match(uppercase_sheetname)
         match_rule4_column = RE_QUOTE_RULE4_COLUMN.match(uppercase_sheetname)
@@ -858,8 +862,8 @@ def _get_sparkline_style(style_id: int) -> Dict[str, Dict[str, str]]:
 
 
 def _supported_datetime(
-    dt: Union[datetime.datetime, datetime.time, datetime.date],
-) -> bool:
+    dt: Any,
+) -> TypeIs[datetime.date | datetime.time | datetime.datetime]:
     # Determine is an argument is a supported datetime object.
     return isinstance(
         dt, (datetime.datetime, datetime.date, datetime.time, datetime.timedelta)

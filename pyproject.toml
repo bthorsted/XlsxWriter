@@ -10,7 +10,7 @@ readme = "README.rst"
 license = "BSD-2-Clause"
 license-files = ["LICENSE.txt"]
 authors = [{name = "John McNamara", email = "jmcnamara@cpan.org"}]
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 dependencies = ["xlfmt==0.1.0"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -36,3 +36,8 @@ Changelog = "https://github.com/jmcnamara/XlsxWriter/blob/main/Changes"
 [tool.setuptools]
 packages = ["xlsxwriter"]
 script-files = ["examples/vba_extract.py"]
+
+[dependency-groups]
+dev = [
+    "typing-extensions>=4.16.0",
+]
